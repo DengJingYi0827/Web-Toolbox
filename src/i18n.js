@@ -114,10 +114,37 @@ export function toggleLocale() {
   setLocale(i18n.global.locale.value === "en" ? "zh-TW" : "en");
 }
 
-// Data in webdata.json is Chinese; an optional `<field>_en` overrides it in English
+// English names for the sub-categories (webdata.json "Smalltype").
+// A new category without an entry here just shows its original name.
+const CATEGORY_EN = {
+  資料轉換: "Data Conversion",
+  壓縮: "Compression",
+  Icon素材: "Icons",
+  layout: "Layout",
+  向量素材: "Vector Graphics",
+  配色: "Color Palettes",
+  照片素材: "Stock Photos",
+  設計: "Design",
+  程式控管: "Version Control",
+  筆記: "Notes",
+  課程: "Courses",
+  網頁: "Web",
+  boxshadow: "Box Shadow",
+  button: "Buttons",
+  SEO: "SEO",
+  翻譯管理: "Translation Management",
+  專案管理: "Project Management",
+  元件庫: "Component Libraries",
+};
+
+// Data in webdata.json is Chinese. In English, an item's own `<field>_en` wins;
+// for categories the shared CATEGORY_EN table is used next.
 export function localizedField(item, field) {
-  if (i18n.global.locale.value === "en" && item[`${field}_en`]) {
-    return item[`${field}_en`];
+  if (i18n.global.locale.value === "en") {
+    if (item[`${field}_en`]) return item[`${field}_en`];
+    if (field === "Smalltype" && CATEGORY_EN[item.Smalltype]) {
+      return CATEGORY_EN[item.Smalltype];
+    }
   }
   return item[field];
 }
