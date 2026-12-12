@@ -11,7 +11,8 @@
     "bump-major-version": "npm --no-git-tag-version version premajor",
     "build": "vite build",
     "preview": "vite preview",
-    "swagger": "node src/swagger.js"
+    "swagger": "node src/swagger.js",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@primevue/themes": "^4.0.0-rc.2",
@@ -19,10 +20,12 @@
     "primevue": "^3.52.0",
     "swiper": "^11.0.7",
     "vue": "^3.4.21",
+    "vue-i18n": "^11.4.29",
     "vue-router": "^4.3.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
+    "playwright-core": "^1.66.0",
     "swagger-autogen": "^2.23.7",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",

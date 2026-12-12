@@ -1,10 +1,14 @@
 <template>
   <div class="HomeBox" :style="backgroundStyle">
+    <div class="home-intro">
+      <h1 class="home-title">{{ $t("site.title") }}</h1>
+      <p class="home-subtitle">{{ $t("site.subtitle") }}</p>
+    </div>
     <div class="card-container">
       <div
         v-for="(item, index) in filteredWebData"
         :key="index"
-        class="card2"
+        class="card2 glass-surface"
         @mouseenter="showTooltip(index)"
         @mouseleave="hideTooltip(index)"
         @mousemove="updateTooltipPosition($event, index)"
@@ -16,7 +20,7 @@
           :style="{ top: item.tooltipY + 'px', left: item.tooltipX + 'px' }"
         >
           <span class="tooltip-name">{{ item.name }}</span>
-          <span class="tooltip-info">{{ item.info }}</span>
+          <span class="tooltip-info">{{ localizedField(item, "info") }}</span>
         </div>
         <a
           :href="item.url"
@@ -24,7 +28,7 @@
           rel="noopener noreferrer"
           :aria-label="item.name"
         >
-          <component :is="item.svg" class="SVGclore" />
+          <component :is="item.svg" class="SVGclore" aria-hidden="true" />
         </a>
       </div>
     </div>
@@ -33,12 +37,13 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from "vue";
-import SvgFimga from "../../public/SVG/figma.svg?component";
-import SvgGithub from "../../public/SVG/github.svg?component";
-import HackMD from "../../public/SVG/hackmd.svg?component";
-import SvgHahow from "../../public/SVG/hahow.svg?component";
-import SvgNotion from "../../public/SVG/notion.svg?component";
-import SvgUdemy from "../../public/SVG/udemy.svg?component";
+import { localizedField } from "../i18n";
+import SvgFimga from "../assets/SVG/figma.svg?component";
+import SvgGithub from "../assets/SVG/github.svg?component";
+import HackMD from "../assets/SVG/hackmd.svg?component";
+import SvgHahow from "../assets/SVG/hahow.svg?component";
+import SvgNotion from "../assets/SVG/notion.svg?component";
+import SvgUdemy from "../assets/SVG/udemy.svg?component";
 
 // SVG 字串名稱 → 實際元件對應表
 // webdata.json 裡 svg 欄位存的是字串（如 "SvgFimga"），需要在這裡對應成元件
@@ -68,7 +73,7 @@ function updateTooltipPosition(event, index) {
 
 async function fetchWebData() {
   try {
-    const res = await fetch("/Vue_Tool_Website/webdata.json");
+    const res = await fetch(`${import.meta.env.BASE_URL}webdata.json`);
     const data = await res.json();
     webData.value = data.map((item) => ({
       ...item,
@@ -187,26 +192,61 @@ onUnmounted(() => {
 
 <style scoped>
 .HomeBox {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   position: relative;
   overflow: hidden;
   display: flex;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
+  gap: var(--space-5);
+}
+/* Dark overlay so white icons and text stay readable on any background GIF */
+.HomeBox::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.45));
+  pointer-events: none;
+}
+.home-intro,
+.card-container {
+  position: relative;
+  z-index: 1;
+}
+.home-intro {
+  text-align: center;
+  color: #ffffff;
+  padding: 0 var(--space-3);
+}
+.home-title {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 var(--space-2);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.home-subtitle {
+  font-size: var(--fs-md);
+  margin: 0;
+  opacity: 0.9;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 .card-container {
   display: flex;
   flex-wrap: wrap;
   width: 80vw;
-  margin: auto;
+  margin: 0 auto;
   justify-content: space-around;
 }
 .card2 {
   position: relative;
   width: 150px;
-  padding: 30px;
-  margin: 20px;
-  border-radius: 16px;
+  padding: var(--space-5);
+  margin: var(--space-4);
+  border-radius: var(--radius-md);
   cursor: pointer;
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(6px);
@@ -258,9 +298,12 @@ onUnmounted(() => {
   position: absolute;
   pointer-events: none;
   background-color: rgba(0, 0, 0, 0.7);
-  padding: 6px 10px;
-  border-radius: 6px;
-  white-space: nowrap;
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-sm);
+  /* Fixed width: otherwise the tooltip shrinks (and rewraps) as the cursor nears the card's right edge */
+  width: max-content;
+  max-width: 240px;
+  transform: translate(16px, -100%);
   z-index: 9999;
   display: flex;
   flex-direction: column;
@@ -268,14 +311,13 @@ onUnmounted(() => {
 }
 .tooltip-name {
   color: #ffffff;
-  font-size: 18px;
-  font-weight: 900;
+  font-size: var(--fs-md);
+  font-weight: 700;
 }
 .tooltip-info {
   color: #dddddd;
-  font-size: 13px;
-  max-width: 200px;
-  white-space: normal;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
 }
 
 @media (max-width: 1440px) {
@@ -286,26 +328,30 @@ onUnmounted(() => {
 @media (max-width: 767px) {
   .HomeBox {
     padding-top: 100px;
-    height: auto;
-    min-height: 100vh;
+    height: 100vh;
+    height: 100dvh;
   }
   .card-container {
     width: 90%;
-    margin-top: 20px;
+    margin-top: var(--space-4);
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-    gap: 15px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-3);
+  }
+  .home-title {
+    font-size: var(--fs-xl);
   }
   .card2 {
     width: 100%;
     margin: 0;
-    padding: 24px;
+    padding: var(--space-3);
     display: flex;
     justify-content: center;
     align-items: center;
   }
   .card2 a {
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
     width: 100%;
@@ -313,11 +359,18 @@ onUnmounted(() => {
   }
   .SVGclore {
     width: 100%;
-    height: 100%;
-    max-width: 55px;
-    max-height: 55px;
+    height: auto;
+    aspect-ratio: 1;
+    max-width: 40px;
+    max-height: 40px;
     filter: brightness(0) invert(1);
-    opacity: 0.75;
+  }
+}
+
+/* Touch screens have no hover: show icons at full strength */
+@media (hover: none) {
+  .SVGclore {
+    opacity: 1;
   }
 }
 </style>

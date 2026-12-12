@@ -1,52 +1,58 @@
 <template>
-  <div style="margin-top: 200px" v-if="filteredWebData.length !== 0">
+  <div class="showpage" v-if="filteredWebData.length !== 0">
     <div class="btn_box">
       <div class="checkbox-wrapper-63">
         <label class="switch">
-          <input type="checkbox" @click="this.layout = !this.layout" />
+          <input
+            type="checkbox"
+            :aria-label="$t('show.toggleLayout')"
+            @change="layout = !layout"
+          />
           <span class="slider"></span>
         </label>
       </div>
-      <div style="margin-left: 2rem">
-        <p v-if="layout === true">Single</p>
-        <p v-if="layout === false">Group</p>
+      <div class="layout-label">
+        <p v-if="layout === true">{{ $t("show.list") }}</p>
+        <p v-if="layout === false">{{ $t("show.group") }}</p>
       </div>
     </div>
 
     <div v-show="layout === true">
       <div class="tag-filter-container">
-        <span
+        <button
           v-for="tag in allTags"
           :key="tag"
+          type="button"
           :class="['tag-item', { active: selectedTags.includes(tag) }]"
+          :aria-pressed="selectedTags.includes(tag)"
           @click="toggleTag(tag)"
         >
-          {{ tag }}
-        </span>
+          {{ tagLabels[tag] }}
+        </button>
         <button
           v-if="selectedTags.length > 0"
           @click="selectedTags = []"
           class="clear-btn"
         >
-          清除全部
+          {{ $t("show.clearAll") }}
         </button>
       </div>
       <div class="card-container">
         <div v-for="(item, index) in displayedCards" :key="index" class="card">
-          <a :href="item.url" target="_blank">
+          <a :href="item.url" target="_blank" rel="noopener noreferrer">
             <div class="card-imgbox">
               <img
                 :src="item.img"
-                alt="Card Image"
+                alt=""
                 class="card-img"
                 referrerpolicy="no-referrer"
               />
-              <p class="card-typeitem2">{{ item.subType }}</p>
+              <p class="card-typeitem2 glass-surface">{{ item.subTypeLabel }}</p>
             </div>
 
             <div class="card-intrbox2">
               <h2 class="card-title2">{{ item.name }}</h2>
-              <p class="card-info">{{ item.info }}</p>
+              <p class="card-info" :title="item.info">{{ item.info }}</p>
             </div>
           </a>
         </div>
@@ -59,9 +65,11 @@
         class="group"
       >
         <h2 v-if="index % 2 === 0" class="group_title groupmove">
-          {{ subType }}
+          {{ tagLabels[subType] }}
         </h2>
-        <h2 v-else class="group_title groupmove2">{{ subType }}</h2>
+        <h2 v-else class="group_title groupmove2">
+          {{ tagLabels[subType] }}
+        </h2>
         <swiper
           :slidesPerView="slidesPerView"
           :spaceBetween="swiperGap"
@@ -76,20 +84,20 @@
             :key="index"
             class="card"
           >
-            <a :href="item.url" target="_blank">
+            <a :href="item.url" target="_blank" rel="noopener noreferrer">
               <div class="card-imgbox">
                 <img
                   :src="item.img"
-                  alt="Card Image"
+                  alt=""
                   class="card-img"
                   referrerpolicy="no-referrer"
                 />
-                <p class="card-typeitem2">{{ item.subType }}</p>
+                <p class="card-typeitem2 glass-surface">{{ item.subTypeLabel }}</p>
               </div>
 
               <div class="card-intrbox2">
                 <h2 class="card-title2">{{ item.name }}</h2>
-                <p class="card-info">{{ item.info }}</p>
+                <p class="card-info" :title="item.info">{{ item.info }}</p>
               </div>
             </a>
           </swiper-slide>
@@ -98,9 +106,8 @@
     </div>
   </div>
   <div class="noData_bg" v-if="filteredWebData.length === 0">
-    <div>
-      <img src="/images/NoData.png" alt="" />
-    </div>
+    <img src="/images/NoData.png" alt="" />
+    <p class="noData_text">{{ $t("show.noData") }}</p>
   </div>
 </template>
 
@@ -111,15 +118,18 @@ import axios from "axios";
 import "swiper/css";
 import "swiper/css/pagination";
 import { Pagination } from "swiper/modules";
+import { localizedField } from "../i18n";
+import { cardImage, loadScreenshotList } from "../utils/screenshot";
 
 export default {
   data() {
     return {
       webData: [],
+      screenshots: new Set(),
       layout: true,
       selectedTags: [],
       slidesPerView: 3,
-      swiperGap: 30,
+      swiperGap: 32,
     };
   },
 
@@ -155,6 +165,14 @@ export default {
         this.selectedTags.includes(item.subType),
       );
     },
+    // 子分類 key（中文）→ 目前語言的顯示名稱
+    tagLabels() {
+      const labels = {};
+      this.filteredWebData.forEach((item) => {
+        labels[item.subType] = item.subTypeLabel;
+      });
+      return labels;
+    },
     groupedData() {
       const grouped = {};
       this.filteredWebData.forEach((item) => {
@@ -163,7 +181,6 @@ export default {
         }
         grouped[item.subType].push(item);
       });
-      console.log(this.filteredWebData);
       return grouped;
     },
     filteredWebData() {
@@ -174,9 +191,10 @@ export default {
         .map((item) => ({
           url: item.url,
           name: item.name,
-          img: item.img,
-          info: item.info,
+          img: cardImage(item, this.screenshots),
+          info: localizedField(item, "info"),
           subType: item.Smalltype,
+          subTypeLabel: localizedField(item, "Smalltype"),
         }));
     },
   },
@@ -206,11 +224,11 @@ export default {
       if (w <= 800) {
         containerWidth = w * 0.9; // matches .swiper { width: 90vw }
         minItemWidth = 280;
-        gap = 20;
+        gap = 16;
       } else {
         containerWidth = w * 0.8; // matches .swiper { width: 80vw }
         minItemWidth = 300;
-        gap = 30;
+        gap = 32;
       }
 
       // Exact mathematical formula mirroring CSS grid auto-fill logic
@@ -222,7 +240,11 @@ export default {
     },
     async fetchWebData() {
       try {
-        const response = await axios.get("/Vue_Tool_Website/webdata.json");
+        const [response, screenshots] = await Promise.all([
+          axios.get(`${import.meta.env.BASE_URL}webdata.json`),
+          loadScreenshotList(),
+        ]);
+        this.screenshots = screenshots;
         this.webData = response.data;
       } catch (error) {
         console.error("Error fetching web data:", error);
@@ -237,46 +259,57 @@ export default {
 
 <style scoped>
 .noData_bg {
-  margin-top: 200px;
+  margin-top: 160px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.noData_bg img {
+  width: min(720px, 90vw);
+  height: auto;
+}
+.noData_text {
+  color: var(--text-secondary);
+  font-size: var(--fs-md);
 }
 .btn_box {
   width: 80vw;
   display: flex;
   box-sizing: border-box;
   align-items: center;
-  margin: 0 auto 30px auto;
+  margin: 0 auto var(--space-5) auto;
   padding: 0;
   button {
     width: 50px;
     height: 50px;
-    margin: 0 15px;
+    margin: 0 var(--space-3);
   }
 }
-.b_color {
-  background-color: rgb(106, 168, 219);
+.showpage {
+  margin-top: 200px;
+}
+.layout-label {
+  margin-left: var(--space-3);
 }
 .group {
   width: 80vw;
   margin: 0 auto;
-  margin-bottom: 60px;
+  margin-bottom: var(--space-7);
   text-align: center;
-  
+
   .group_title {
     color: var(--group-title);
-    font-size: clamp(24px, 5vw, 36px);
+    font-size: clamp(var(--fs-xl), 4vw, var(--fs-2xl));
     line-height: 1.2;
-    font-weight: 800;
-    margin-top: 20px;
+    font-weight: 700;
+    margin-top: var(--space-4);
     margin-bottom: 40px;
     position: relative;
     display: inline-block;
-    letter-spacing: 2px;
-    text-transform: capitalize;
-    
+
     &::after {
-      content: '';
+      content: "";
       position: absolute;
       bottom: -12px;
       left: 50%;
@@ -289,7 +322,8 @@ export default {
   }
 }
 
-.groupmove, .groupmove2 {
+.groupmove,
+.groupmove2 {
   animation: fadeUp 1s ease forwards;
   opacity: 0;
 }
@@ -308,7 +342,7 @@ export default {
 .card-container {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 30px;
+  gap: var(--space-5);
   width: 80vw;
   margin: 0 auto;
 }
@@ -317,8 +351,8 @@ export default {
   width: 80vw;
   height: 100%;
   margin: 0 auto;
-  padding-top: 15px;
-  padding-bottom: 60px;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-7);
 }
 
 :deep(.swiper-wrapper) {
@@ -337,13 +371,13 @@ export default {
   width: 100%;
   margin: 0;
   border: 1px solid var(--card-border);
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   background-color: var(--card-bg);
   overflow: hidden;
   transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
   box-shadow: var(--card-shadow);
   animation: card 0.8s forwards;
-  
+
   a {
     color: var(--text-primary);
     text-decoration: none;
@@ -379,7 +413,7 @@ export default {
   position: relative;
   overflow: hidden;
   border-bottom: 1px solid var(--card-border);
-  
+
   .card-img {
     width: 100%;
     aspect-ratio: 16 / 9;
@@ -387,18 +421,18 @@ export default {
     display: block;
     transition: transform 0.5s ease;
   }
-  
+
   .card-typeitem2 {
     position: absolute;
     bottom: 12px;
     right: 12px;
     font-weight: 500;
-    color: #fff;
+    color: var(--on-brand);
     background-color: var(--brand-color-transparent);
     backdrop-filter: blur(4px);
-    font-size: 14px;
+    font-size: var(--fs-sm);
     padding: 6px 14px;
-    border-radius: 20px;
+    border-radius: var(--radius-pill);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
   }
 }
@@ -411,7 +445,7 @@ export default {
   background-color: var(--card-bg);
 
   .card-title2 {
-    font-size: 20px;
+    font-size: var(--fs-lg);
     font-weight: 700;
     color: var(--text-primary);
     margin-bottom: 12px;
@@ -419,44 +453,28 @@ export default {
   }
 
   .card-info {
-    font-size: 15px;
+    font-size: var(--fs-md);
     line-height: 1.6;
     color: var(--text-secondary);
-    font-weight: 400;
-    text-indent: 0;
-    padding: 0;
     margin: 0;
-    padding-right: 8px; /* space for scrollbar */
-    
-    /* Fixed height for perfectly uniform cards with sleek vertical scroll */
-    height: 72px;
-    overflow-y: auto;
-    
-    /* Thin custom scrollbar */
-    scrollbar-width: thin;
-    scrollbar-color: var(--brand-color-transparent) transparent;
-    
-    &::-webkit-scrollbar {
-      width: 4px;
-    }
-    &::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    &::-webkit-scrollbar-thumb {
-      background-color: var(--brand-color-transparent);
-      border-radius: 4px;
-    }
-    &::-webkit-scrollbar-thumb:hover {
-      background-color: var(--brand-color);
-    }
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 }
 
 /* Mobile queries moved to bottom of file */
 
 .checkbox-wrapper-63 input[type="checkbox"] {
-  visibility: hidden;
-  display: none;
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.checkbox-wrapper-63 input:focus-visible + .slider {
+  outline: 2px solid var(--brand-color);
+  outline-offset: 2px;
 }
 
 .checkbox-wrapper-63 *,
@@ -479,10 +497,10 @@ export default {
   position: absolute;
   cursor: pointer;
   inset: 0;
-  background-color: #eee;
+  background-color: var(--card-border);
   transition: 0.4s;
   border-radius: 0.5em;
-  box-shadow: 0 0.2em #dfd9d9;
+  box-shadow: 0 0.2em rgba(0, 0, 0, 0.1);
 }
 
 .checkbox-wrapper-63 .slider:before {
@@ -493,38 +511,41 @@ export default {
   border-radius: 0.3em;
   left: 0.3em;
   bottom: 0.7em;
-  background-color: lightsalmon;
+  background-color: var(--text-secondary);
   transition: 0.4s;
-  box-shadow: 0 0.4em #bcb4b4;
+  box-shadow: 0 0.4em rgba(0, 0, 0, 0.2);
 }
 
 .checkbox-wrapper-63 .slider:hover::before {
-  box-shadow: 0 0.2em #bcb4b4;
+  box-shadow: 0 0.2em rgba(0, 0, 0, 0.2);
   bottom: 0.5em;
 }
 
 .checkbox-wrapper-63 input:checked + .slider::before {
   transform: translateX(2em);
-  background: lightgreen;
+  background: var(--brand-color);
 }
 .tag-filter-container {
   width: 80vw;
-  margin: 0 auto 20px auto;
+  margin: 0 auto var(--space-4) auto;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-2);
   align-items: center;
 }
 
 .tag-item {
-  padding: 6px 15px;
+  padding: 6px var(--space-3);
   border: 1px solid var(--brand-color);
-  border-radius: 20px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   color: var(--brand-color);
   transition: all 0.3s;
   font-weight: 600;
   user-select: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
 }
 
 .tag-item:hover {
@@ -533,46 +554,52 @@ export default {
 
 .tag-item.active {
   background-color: var(--brand-color);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .clear-btn {
   background: none;
   border: none;
-  color: #666;
+  color: var(--text-secondary);
   text-decoration: underline;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 
 @media (max-width: 800px) {
-  .card-container, .swiper, .group, .btn_box, .tag-filter-container {
+  .showpage {
+    margin-top: 96px;
+    padding-bottom: var(--space-7); /* room for the floating theme button */
+  }
+  .btn_box {
+    margin-bottom: var(--space-3);
+  }
+  .card-container,
+  .swiper,
+  .group,
+  .btn_box,
+  .tag-filter-container {
     width: 90vw;
   }
   .card-container {
     grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
-    gap: 15px;
+    gap: var(--space-3);
   }
   .card-intrbox2 {
     padding: 16px;
-    .card-title2 {
-      font-size: 18px;
-    }
   }
   .tag-filter-container {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: 15px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--brand-color-transparent) transparent;
+    padding-bottom: var(--space-1);
+    /* Hide the scrollbar; a fade on the right edge hints there are more tags */
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+    mask-image: linear-gradient(to right, #000 85%, transparent);
   }
   .tag-filter-container::-webkit-scrollbar {
-    height: 4px;
-  }
-  .tag-filter-container::-webkit-scrollbar-thumb {
-    background-color: var(--brand-color-transparent);
-    border-radius: 4px;
+    display: none;
   }
   .tag-item {
     white-space: nowrap;
