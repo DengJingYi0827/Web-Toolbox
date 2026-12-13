@@ -12,7 +12,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "swagger": "node src/swagger.js",
-    "screenshots": "node scripts/screenshots.mjs"
+    "screenshots": "node scripts/screenshots.mjs",
+    "icons": "node scripts/icons.mjs"
   },
   "dependencies": {
     "@primevue/themes": "^4.0.0-rc.2",
