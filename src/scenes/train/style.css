@@ -1,0 +1,18 @@
+.scene-train .f{visibility:hidden;animation:f 4.05s step-end infinite}
+@keyframes f{0%{visibility:visible}3.7037%,100%{visibility:hidden}}
+.scene-train .ray{animation:ray 8s ease-in-out infinite}
+@keyframes ray{0%,100%{opacity:.55}50%{opacity:1}}
+.scene-train .m{animation:m 10s linear infinite,l 10s linear infinite}
+@keyframes l{0%,100%{opacity:0}14%,84%{opacity:1}}
+@keyframes m{to{transform:translate(var(--x),var(--y))}}
+.scene-train .t{animation:t 3s ease-in-out infinite}
+@keyframes t{0%,100%{opacity:.3}50%{opacity:1}}
+.scene-train .s{transform:translateX(-104px);animation:s 9s step-end infinite}
+@keyframes s{0.00%{transform:translateX(-104px)}6.67%{transform:translateX(-156px)}7.78%{transform:translateX(-182px)}8.89%{transform:translateX(-208px)}11.11%{transform:translateX(-182px)}12.22%{transform:translateX(-130px)}13.33%{transform:translateX(-104px)}14.44%{transform:translateX(-78px)}15.56%{transform:translateX(-52px)}20.00%{transform:translateX(-78px)}21.11%{transform:translateX(-104px)}22.22%{transform:translateX(-130px)}24.44%{transform:translateX(-156px)}26.67%{transform:translateX(-130px)}28.89%{transform:translateX(-104px)}30.00%{transform:translateX(-78px)}35.56%{transform:translateX(-104px)}38.89%{transform:translateX(-130px)}43.33%{transform:translateX(-104px)}100%{transform:translateX(-104px)}}
+.scene-train .go{animation:go 60s steps(192) infinite}
+@keyframes go{to{transform:translateX(-192px)}}
+.scene-train .b{animation:b 12s step-end infinite}
+@keyframes b{0%,100%{opacity:1}70%{opacity:.35}82%{opacity:1}}
+.scene-train .view{display:none}
+.scene-train[data-view=sea] #view-sea,.scene-train[data-view=peak] #view-peak,.scene-train[data-view=city] #view-city,.scene-train[data-view=cloud] #view-cloud{display:inline}
+.scene-train.paused :is(.f,.ray,.m,.t,.s,.go,.b){animation-play-state:paused}

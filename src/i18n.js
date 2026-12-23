@@ -33,6 +33,15 @@ const messages = {
       toLiquid: "液態玻璃效果",
       toFrost: "毛玻璃效果",
     },
+    scene: {
+      name: { train: "花草車廂", door: "草原白門", river: "河堤落羽松" },
+      pick: "場景",
+      explore: "探索模式",
+      exploreOff: "結束探索",
+      time: "拖拉改變時間",
+      views: "窗外風景",
+      view: { cloud: "雲海", peak: "群山" },
+    },
     show: {
       list: "列表",
       group: "分組",
@@ -69,6 +78,19 @@ const messages = {
     glass: {
       toLiquid: "Liquid glass",
       toFrost: "Frosted glass",
+    },
+    scene: {
+      name: {
+        train: "Flower Train",
+        door: "Meadow Door",
+        river: "Riverside Cypresses",
+      },
+      pick: "Scene",
+      explore: "Explore mode",
+      exploreOff: "Exit explore",
+      time: "Drag to change the time",
+      views: "View from the window",
+      view: { cloud: "Sea of clouds", peak: "Mountains" },
     },
     show: {
       list: "List",

@@ -20,7 +20,9 @@
           <ul class="menu">
             <li>
               <div>
-                <router-link class="nbFont" to="/">{{ $t("nav.home") }}</router-link>
+                <router-link class="nbFont" to="/">{{
+                  $t("nav.home")
+                }}</router-link>
               </div>
             </li>
             <li>
@@ -153,6 +155,32 @@
           </li>
         </ul>
         <!-- Same three switches as the desktop floating buttons -->
+        <!-- Homepage background scene -->
+        <div
+          v-if="$route.name === 'HomePage'"
+          class="side-scenes"
+          role="group"
+          :aria-label="$t('scene.pick')"
+        >
+          <span class="side-scenes-label" aria-hidden="true">{{
+            $t("scene.pick")
+          }}</span>
+          <div class="side-scenes-row">
+            <button
+              v-for="name in sceneNames"
+              :key="name"
+              type="button"
+              class="scene-chip"
+              :aria-pressed="scene === name"
+              @click="setScene(name)"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">{{
+                sceneIcons[name]
+              }}</span>
+              {{ $t("scene.name." + name) }}
+            </button>
+          </div>
+        </div>
         <div class="side-prefs">
           <button
             type="button"
@@ -191,11 +219,23 @@
 <script>
 import { SUGGEST_FORM_URL, toggleLocale } from "../i18n";
 import { usePreferences } from "../composables/usePreferences";
+import { SCENE_NAMES, useScene } from "../composables/useScene";
 
 export default {
   setup() {
     const { isDark, isLiquid, toggleTheme, toggleGlass } = usePreferences();
-    return { isDark, isLiquid, toggleTheme, toggleGlass, toggleLocale };
+    const { scene, setScene } = useScene();
+    return {
+      isDark,
+      isLiquid,
+      toggleTheme,
+      toggleGlass,
+      toggleLocale,
+      scene,
+      setScene,
+      sceneNames: SCENE_NAMES,
+      sceneIcons: { train: "train", door: "door_front", river: "forest" },
+    };
   },
   data() {
     return {
@@ -626,12 +666,60 @@ a.router-link-exact-active {
 }
 
 /* Language / glass / theme switches pinned to the bottom of the sidebar */
+.side-scenes {
+  margin-top: auto;
+  padding: var(--space-4) var(--space-4) 0;
+  border-top: 1px solid var(--card-border);
+}
+.side-scenes-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.side-scenes-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+.scene-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--card-border);
+  background-color: var(--card-bg);
+  color: var(--text-primary);
+  font-size: var(--fs-xs);
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+}
+.scene-chip .material-symbols-outlined {
+  font-size: 20px;
+}
+.scene-chip[aria-pressed="true"] {
+  border-color: var(--brand-color);
+  background-color: var(--brand-color);
+  color: var(--on-brand);
+  font-weight: 700;
+}
+.side-scenes + .side-prefs {
+  margin-top: 0;
+  border-top: 0;
+}
 .side-prefs {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
+  gap: var(--space-2);
+  padding: var(--space-4);
   padding-bottom: max(var(--space-5), env(safe-area-inset-bottom));
   border-top: 1px solid var(--card-border);
 }
