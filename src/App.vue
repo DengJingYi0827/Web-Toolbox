@@ -36,8 +36,54 @@
     </filter>
   </svg>
 
-  <!-- Floating buttons: language, glass effect, theme (top to bottom).
+  <!-- Floating buttons: [scene on the homepage], language, glass effect,
+       theme (top to bottom).
        Desktop only: on smaller screens they live at the bottom of the sidebar -->
+  <template v-if="route.name === 'HomePage'">
+    <button
+      ref="sceneBtn"
+      class="theme-toggler scene-toggler"
+      :class="{ open: sceneMenuOpen }"
+      @click="sceneMenuOpen = !sceneMenuOpen"
+      aria-haspopup="true"
+      :aria-expanded="sceneMenuOpen"
+      aria-controls="scene-menu"
+      :aria-label="$t('scene.pick')"
+      :data-tooltip="$t('scene.pick')"
+    >
+      <span class="material-symbols-outlined">landscape</span>
+    </button>
+    <Transition name="pop">
+      <div
+        v-if="sceneMenuOpen"
+        id="scene-menu"
+        ref="sceneMenu"
+        class="scene-menu glass-surface"
+        role="group"
+        :aria-label="$t('scene.pick')"
+      >
+        <button
+          v-for="name in SCENE_NAMES"
+          :key="name"
+          type="button"
+          class="scene-option"
+          :aria-pressed="scene === name"
+          @click="pickScene(name)"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">{{
+            SCENE_ICONS[name]
+          }}</span>
+          {{ $t("scene.name." + name) }}
+          <span
+            v-if="scene === name"
+            class="material-symbols-outlined scene-check"
+            aria-hidden="true"
+            >check</span
+          >
+        </button>
+      </div>
+    </Transition>
+  </template>
   <button
     class="theme-toggler lang-toggler"
     @click="toggleLocale"
@@ -67,15 +113,58 @@
 </template>
 
 <script setup>
-import { onMounted } from "vue";
+import { onMounted, onUnmounted, ref, watch } from "vue";
 import "./assets/reset.css";
 import NavBar from "./components/NavBar.vue";
 import { toggleLocale } from "./i18n";
 import { usePreferences } from "./composables/usePreferences";
+import { SCENE_NAMES, useScene } from "./composables/useScene";
+import { useRoute } from "vue-router";
 
 const { isDark, isLiquid, init, toggleTheme, toggleGlass } = usePreferences();
 
-onMounted(init);
+// Scene picker (homepage, desktop)
+const SCENE_ICONS = { train: "train", door: "door_front", river: "forest" };
+const { scene, setScene } = useScene();
+const route = useRoute();
+const sceneMenuOpen = ref(false);
+const sceneBtn = ref(null);
+const sceneMenu = ref(null);
+
+function pickScene(name) {
+  setScene(name);
+  sceneMenuOpen.value = false;
+  sceneBtn.value?.focus();
+}
+// Close on a click elsewhere or Escape
+function onPointerDown(e) {
+  if (
+    sceneMenuOpen.value &&
+    !sceneMenu.value?.contains(e.target) &&
+    !sceneBtn.value?.contains(e.target)
+  )
+    sceneMenuOpen.value = false;
+}
+function onKeyDown(e) {
+  if (e.key === "Escape" && sceneMenuOpen.value) {
+    sceneMenuOpen.value = false;
+    sceneBtn.value?.focus();
+  }
+}
+watch(
+  () => route.name,
+  () => (sceneMenuOpen.value = false),
+);
+
+onMounted(() => {
+  init();
+  document.addEventListener("pointerdown", onPointerDown);
+  document.addEventListener("keydown", onKeyDown);
+});
+onUnmounted(() => {
+  document.removeEventListener("pointerdown", onPointerDown);
+  document.removeEventListener("keydown", onKeyDown);
+});
 </script>
 
 <style>
@@ -232,7 +321,8 @@ textarea {
   transform: translate(0, -50%);
 }
 
-/* Stack: theme (bottom), glass effect, language (top); 50px buttons, 12px apart */
+/* Stack: theme (bottom), glass effect, language, scene (top);
+   50px buttons, 12px apart */
 .glass-toggler {
   bottom: calc(var(--space-5) + 62px);
 }
@@ -240,6 +330,73 @@ textarea {
   bottom: calc(var(--space-5) + 124px);
   font-size: var(--fs-md);
   font-weight: 700;
+}
+.scene-toggler {
+  bottom: calc(var(--space-5) + 186px);
+}
+/* Scene menu: opens to the right of its button */
+.scene-toggler.open {
+  background: var(--brand-color);
+  color: var(--on-brand);
+}
+.scene-toggler.open::after {
+  display: none; /* no tooltip over the open menu */
+}
+.scene-menu {
+  position: fixed;
+  left: calc(var(--space-5) + 62px);
+  bottom: calc(var(--space-5) + 186px);
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 200px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.scene-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.scene-option:hover {
+  background: rgba(127, 127, 127, 0.14);
+}
+.scene-option[aria-pressed="true"] {
+  color: var(--brand-color);
+  font-weight: 700;
+}
+.scene-option .material-symbols-outlined {
+  font-size: 20px;
+}
+.scene-check {
+  margin-left: auto;
+}
+.pop-enter-active,
+.pop-leave-active {
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: translateX(-6px);
 }
 
 .glass-defs {
@@ -271,18 +428,31 @@ html[data-glass="liquid"][data-refraction] .glass-surface {
 
 /* Surfaces that carry text need more blur behind them to stay readable */
 html[data-glass="liquid"]
-  :is(.header, .ItemDrop, .hameSidebar, .card-typeitem2).glass-surface {
+  :is(
+    .header,
+    .ItemDrop,
+    .hameSidebar,
+    .card-typeitem2,
+    .explore-dock
+  ).glass-surface {
   backdrop-filter: blur(8px) saturate(180%) brightness(1.08) !important;
   -webkit-backdrop-filter: blur(8px) saturate(180%) brightness(1.08) !important;
 }
 html[data-glass="liquid"][data-refraction]
-  :is(.header, .ItemDrop, .hameSidebar, .card-typeitem2).glass-surface {
+  :is(
+    .header,
+    .ItemDrop,
+    .hameSidebar,
+    .card-typeitem2,
+    .explore-dock
+  ).glass-surface {
   backdrop-filter: url(#liquid-glass) blur(8px) saturate(180%) brightness(1.08) !important;
 }
 
 /* Same breakpoint as the hamburger menu (NavBar): the sidebar has them there */
 @media (max-width: 75em) {
-  .theme-toggler {
+  .theme-toggler,
+  .scene-menu {
     display: none;
   }
 }

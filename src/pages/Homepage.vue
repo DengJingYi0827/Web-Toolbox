@@ -1,42 +1,49 @@
 <template>
-  <div class="HomeBox" :style="backgroundStyle">
-    <div class="home-intro">
-      <h1 class="home-title">{{ $t("site.title") }}</h1>
-      <p class="home-subtitle">{{ $t("site.subtitle") }}</p>
-    </div>
-    <div class="card-container">
-      <div
-        v-for="(item, index) in filteredWebData"
-        :key="index"
-        class="card2 glass-surface"
-        @mouseenter="showTooltip(index)"
-        @mouseleave="hideTooltip(index)"
-        @mousemove="updateTooltipPosition($event, index)"
-        ref="cardElements"
-      >
-        <div
-          v-show="item.isTooltipVisible"
-          class="tooltip"
-          :style="{ top: item.tooltipY + 'px', left: item.tooltipX + 'px' }"
-        >
-          <span class="tooltip-name">{{ item.name }}</span>
-          <span class="tooltip-info">{{ localizedField(item, "info") }}</span>
-        </div>
-        <a
-          :href="item.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          :aria-label="item.name"
-        >
-          <component :is="item.svg" class="SVGclore" aria-hidden="true" />
-        </a>
+  <div class="HomeBox" :class="{ exploring }">
+    <HomeScene />
+    <Transition name="intro">
+      <div v-show="!exploring" class="home-intro">
+        <h1 class="home-title">{{ $t("site.title") }}</h1>
+        <p class="home-subtitle">{{ $t("site.subtitle") }}</p>
       </div>
-    </div>
+    </Transition>
+    <Transition name="intro">
+      <div v-show="!exploring" class="card-container">
+        <div
+          v-for="(item, index) in filteredWebData"
+          :key="index"
+          class="card2 glass-surface"
+          @mouseenter="showTooltip(index)"
+          @mouseleave="hideTooltip(index)"
+          @mousemove="updateTooltipPosition($event, index)"
+          ref="cardElements"
+        >
+          <div
+            v-show="item.isTooltipVisible"
+            class="tooltip"
+            :style="{ top: item.tooltipY + 'px', left: item.tooltipX + 'px' }"
+          >
+            <span class="tooltip-name">{{ item.name }}</span>
+            <span class="tooltip-info">{{ localizedField(item, "info") }}</span>
+          </div>
+          <a
+            :href="item.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            :aria-label="item.name"
+          >
+            <component :is="item.svg" class="SVGclore" aria-hidden="true" />
+          </a>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted } from "vue";
+import HomeScene from "../components/HomeScene.vue";
+import { useScene } from "../composables/useScene";
 import { localizedField } from "../i18n";
 import SvgFimga from "../assets/SVG/figma.svg?component";
 import SvgGithub from "../assets/SVG/github.svg?component";
@@ -50,7 +57,7 @@ import SvgUdemy from "../assets/SVG/udemy.svg?component";
 const svgMap = { SvgFimga, SvgGithub, HackMD, SvgHahow, SvgNotion, SvgUdemy };
 
 const webData = ref([]);
-const backgroundStyle = ref({});
+const { exploring } = useScene();
 const cardElements = ref([]);
 
 const filteredWebData = computed(() =>
@@ -87,107 +94,7 @@ async function fetchWebData() {
   }
 }
 
-// 依照時段選擇背景圖
-const BG_IMAGES = {
-  dawn: {
-    mobile:
-      "https://i.pinimg.com/originals/6a/42/9a/6a429af860c91ed307ca581707c21b6c.gif",
-    tablet:
-      "https://i.pinimg.com/originals/c5/c6/5b/c5c65bdf726853eb5c4e5384418bab5a.gif",
-    desktop:
-      "https://i.pinimg.com/originals/48/db/d3/48dbd3dd282e90737625bda891e34f1b.gif",
-  },
-  morning: {
-    mobile:
-      "https://i.pinimg.com/originals/b3/7f/bf/b37fbf6cefd77a0c0375f19dde0ee75b.gif",
-    tablet:
-      "https://i.pinimg.com/originals/e1/19/14/e1191464111f7e01c7b8bdf0dab01033.gif",
-    desktop:
-      "https://i.pinimg.com/originals/49/66/08/496608bfeedd20ca4f6388d721cc8392.gif",
-  },
-  noon: {
-    mobile:
-      "https://i.pinimg.com/564x/cf/6f/5e/cf6f5efdd24ea69543465364efcafe98.jpg",
-    tablet:
-      "https://i.pinimg.com/originals/50/30/36/503036abe4097ed6c0eee297edde5a3c.gif",
-    desktop:
-      "https://i.pinimg.com/originals/4a/86/24/4a86243b02d28c05212af2ba91b2e279.gif",
-  },
-  afternoon: {
-    mobile:
-      "https://i.pinimg.com/originals/6f/bc/44/6fbc440fae8707546834d0124272500c.gif",
-    tablet:
-      "https://i.pinimg.com/originals/50/12/3c/50123cfa7afaa751a4bcbe3e92024477.gif",
-    desktop:
-      "https://i.pinimg.com/originals/0a/a1/31/0aa131abc3ec589e6ecfb97b763924a4.gif",
-  },
-  evening: {
-    mobile:
-      "https://i.pinimg.com/originals/2d/44/e9/2d44e965dff94b7aa7a51fb42f25faf8.gif",
-    tablet:
-      "https://i.pinimg.com/originals/9b/42/05/9b42059d8a17648c903c67979604dd76.gif",
-    desktop:
-      "https://i.pinimg.com/originals/ef/2f/6f/ef2f6f465754178bcfa9cc5ff48203e7.gif",
-  },
-  night: {
-    mobile:
-      "https://i.pinimg.com/originals/96/df/13/96df1363fa65b541a1dfda19bac82690.gif",
-    tablet:
-      "https://i.pinimg.com/originals/1c/19/31/1c1931f09a88d4ff5ec524a247ebf9e1.gif",
-    desktop:
-      "https://i.pinimg.com/originals/1c/19/31/1c1931f09a88d4ff5ec524a247ebf9e1.gif",
-  },
-  latenight: {
-    mobile:
-      "https://i.pinimg.com/originals/2d/c1/bd/2dc1bd8616e72c9b244fb690e7712989.gif",
-    tablet:
-      "https://i.pinimg.com/originals/61/8f/08/618f083c61a7460ce0a6064319af41bd.gif",
-    desktop:
-      "https://i.pinimg.com/originals/61/8f/08/618f083c61a7460ce0a6064319af41bd.gif",
-  },
-};
-
-function getTimeSlot(hours) {
-  if (hours >= 4 && hours < 8) return "dawn";
-  if (hours >= 8 && hours < 12) return "morning";
-  if (hours >= 12 && hours < 15) return "noon";
-  if (hours >= 15 && hours < 18) return "afternoon";
-  if (hours >= 18 && hours < 20) return "evening";
-  if (hours >= 20 && hours < 22) return "night";
-  return "latenight";
-}
-
-function getDeviceType() {
-  const w = window.innerWidth;
-  if (w < 768) return "mobile";
-  if (w < 1440) return "tablet";
-  return "desktop";
-}
-
-function setBackground() {
-  const hours = new Date().getHours();
-  const slot = getTimeSlot(hours);
-  const device = getDeviceType();
-  const imageUrl = `url(${BG_IMAGES[slot][device]})`;
-
-  backgroundStyle.value = {
-    backgroundImage: imageUrl,
-    backgroundSize: "cover",
-    backgroundRepeat: "no-repeat",
-    backgroundPosition: device === "mobile" ? "50% 100%" : "0% 80%",
-    backgroundAttachment: "fixed",
-  };
-}
-
-onMounted(() => {
-  fetchWebData();
-  setBackground();
-  window.addEventListener("resize", setBackground);
-});
-
-onUnmounted(() => {
-  window.removeEventListener("resize", setBackground);
-});
+onMounted(fetchWebData);
 </script>
 
 <style scoped>
@@ -203,18 +110,36 @@ onUnmounted(() => {
   align-items: center;
   gap: var(--space-5);
 }
-/* Dark overlay so white icons and text stay readable on any background GIF */
+/* Light overlay so the white title and icons stay readable on bright skies.
+   It sits above the scene (z-index 0) and below the content (z-index 2). */
 .HomeBox::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.45));
+  z-index: 1;
+  background: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.35));
   pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+/* Explore mode: show the picture in its true colours */
+.HomeBox.exploring::before {
+  opacity: 0;
 }
 .home-intro,
 .card-container {
   position: relative;
-  z-index: 1;
+  z-index: 2;
+}
+.intro-enter-active,
+.intro-leave-active {
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
+}
+.intro-enter-from,
+.intro-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
 }
 .home-intro {
   text-align: center;
@@ -323,6 +248,19 @@ onUnmounted(() => {
 @media (max-width: 1440px) {
   .card-container {
     width: 100vw;
+  }
+}
+/* Desktop widths with the floating buttons: keep the cards clear of them
+   (padding on both sides to stay centred) */
+@media (min-width: 75.0625em) and (max-width: 1440px) {
+  .card-container {
+    box-sizing: border-box;
+    padding-inline: 88px;
+  }
+  /* 6 x 172px still fits on one row down to ~1210px wide */
+  .card2 {
+    width: 140px;
+    margin: var(--space-3);
   }
 }
 @media (max-width: 767px) {
